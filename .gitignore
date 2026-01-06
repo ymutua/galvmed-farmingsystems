@@ -1,0 +1,30 @@
+# Data folders
+Inputs/
+Outputs/
+
+# Geospatial files
+*.tif
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.qpj
+
+# Document files
+*.pdf
+*.bib
+
+# R files
+.Rhistory
+.RData
+.Rproj.user
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*~
+*.tmp
+*.temp

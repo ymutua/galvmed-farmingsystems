@@ -1,0 +1,233 @@
+---
+title: "A Practical Basis of Farming Systems for GALVmed's 'With and Without Framework' of Modelling"
+subtitle: ""
+format:
+  pdf:
+    fontsize: 12pt
+    cite-method: natbib
+    link-citations: false
+    linkcolor: black
+    geometry: left=2.54cm, right=2.54cm, top=2.5cm, bottom=2.54cm
+    urlcolor: black
+    citecolor: black
+    number-sections: false
+    bibliography: references.bib
+    biblio-style: apalike
+    include-in-header:
+      - text: |
+          \makeatletter
+          \renewcommand{\maketitle}{
+            \begin{center}
+            {\fontsize{16}{18}\selectfont \textbf{\@title} \par}
+            {\fontsize{14}{16}\selectfont \textit{\@subtitle} \par}
+            \end{center}
+            \vskip 1em
+          }
+          \makeatother
+          \usepackage{titlesec}
+          \usepackage{ragged2e}
+          \usepackage{pdflscape}
+          \usepackage{caption}
+          \usepackage{float}
+          \usepackage{longtable}
+          \usepackage{multirow}
+          \floatplacement{table}{H}
+          \usepackage{lscape}
+          \RaggedRight
+          \hyphenpenalty=10000
+          \exhyphenpenalty=10000
+          \titleformat{\section}{\fontsize{12}{14}\selectfont\bfseries}{\thesection}{1em}{}
+          \titleformat{\subsection}{\fontsize{12}{14}\selectfont\bfseries}{\thesubsection}{1em}{}
+          \titleformat{\subsubsection}{\fontsize{12}{14}\selectfont\bfseries}{\thesubsubsection}{1em}{}
+          \titleformat{\paragraph}{\fontsize{12}{14}\selectfont\bfseries}{\theparagraph}{1em}{}
+---
+
+```{r}
+#| echo: false
+#| eval: false
+# To render this document to PDF, run:
+# quarto render GALVmed_Project_Report.qmd --to pdf
+```
+
+\vspace{-3em}
+
+## Introduction
+
+This report outlines a method for characterizing farming systems in Nigeria, Kenya, and Tanzania using existing datasets. Farming systems are defined as "populations of individual farms that have broadly similar resource bases, enterprise patterns, household livelihoods and constraints, and for which similar development strategies and interventions would be appropriate" \citep{dixonFarmingSystemsPoverty2001}. Initially, we conducted literature review to gather existing approaches for generating farming systems in Low and Middle Income Countries (LMICs). These farming systems were assessed against GALVmed's six criteria: (1) farm-based SSP (producer) recognition, (2) geographic transferability across Kenya, Tanzania and Nigeria, (3) national quantification of SSPs and ruminant livestock population using existing datasets, (4) system characteristics combining livestock holdings, inputs, outputs and land-use, (5) 5-8 system categories, and (6) stakeholder credibility. None of the existing farming systems met these criteria. After consulting with GALVmed, a hybrid approach was adopted. We began with \citet{robinsonGlobalLivestockProduction2011} to define six farming systems.
+
+## Methodology
+
+### Data
+
+The method integrated multiple spatial and non-spatial datasets (@tbl-data-sources) to characterize farming systems across the three countries. Global datasets offered consistent spatial patterns, while official national statistics provided accurate livestock and producer population data.
+
+\begin{table}[h]
+\caption{Data sources used in the analysis}
+\label{tbl-data-sources}
+\small
+\begin{tabular}{|p{2.5cm}|p{2cm}|p{2cm}|p{3.5cm}|p{4cm}|}
+\hline
+\textbf{Dataset} & \textbf{Resolution} & \textbf{Coverage} & \textbf{Variables} & \textbf{Reference} \\
+\hline
+Livestock density & 10km & Global & Number of cattle, sheep, goats & \citet{gilbertGlobalDistributionData2018a} \\
+\hline
+Official livestock population & Country & Country & Numbers by species & \citet{nbsNationalAgriculturalSample2022, knbsNationalAgricultureProduction2024, tnbsAnnualAgriculturalSample2024} \\
+\hline
+Livestock producers & Admin level & Country & Households by admin unit & \citet{nbsNationalAgriculturalSample2022, knbsNationalAgricultureProduction2024, tnbsAnnualAgriculturalSample2024} \\
+\hline
+Administrative boundaries & Vector & Country & Administrative levels 0-3 boundaries & \citet{gadmDatabaseGlobalAdministrative2024} \\
+\hline
+Field sizes & 400m & Global & Categories by size & \citet{fritzMappingGlobalCropland2015} \\
+\hline
+Livestock production systems & 10km & Global & System types & \citet{robinsonGlobalLivestockProduction2011} \\
+\hline
+Land use & 10km & Global & Crop, urban area & \citet{zanagaESAWorldCover102021} \\
+\hline
+\end{tabular}
+\end{table}
+
+### Data Preparation
+
+- `01aPrepareAOI.R` - Downloading GADM administrative boundaries (levels 0-3) for Nigeria, Kenya, and Tanzania to define areas of interest for spatial analysis.
+
+- `02aGetLandUse.R` - Downloading Copernicus Global Land Service crop cover fraction and built-up area layers from Zenodo for land use classification.
+
+- `02bPrepareLandUseMasks.R` - Preparing binary crop and urban masks from global datasets. Crop areas are identified using ≥10% crop cover fraction threshold, urban areas from annual urban maps. Both masks are resampled to 10km reference grid and clipped to country boundaries.
+
+- `02cPrepareFieldSize.R` - Processes GeoWiki field size data in two steps: (1) reclassifies global field size raster removing "no fields" and large categories, keeping only small (<2.56 ha) and medium (2.56-16 ha) fields; (2) calculates dominant field size by admin level 2 units using modal values, then rasterizes and gap-fills using 3×3 focal window in cropland areas.
+
+Field size data was cleaned up by removing entries marked as "no fields" and NA. The data was then clipped to align with country boundaries. For each admin level 2 unit, we calculated the dominant field size by finding the modal value. The data was reclassified, with "Small" (codes 3505, 3506) marked as 1, and "Medium" (codes 3502, 3503, 3504) marked as 2. Gaps were filled using a 3×3 focal window in cropland areas.
+
+- `03aPrepareFarmingSystems.R` - Preparing farming systems. For more details on characterization, see @tbl-farming-systems.
+
+\newpage
+
+\setlength{\LTleft}{-1cm}
+\begin{landscape}
+\caption{Farming system characteristics}
+\label{tbl-farming-systems}
+\small
+\begin{longtable}{|p{4cm}|p{4cm}|p{4cm}|p{4cm}|p{4cm}|}
+\hline
+\textbf{System} & \textbf{Livestock holdings} & \textbf{Inputs} & \textbf{Outputs} & \textbf{Land-use} \\
+\hline
+Pastoral & Indigenous breeds of cattle, goats/sheep & Natural pasture, minimal external inputs & Subsistence milk/meat, limited sales & Grassland, communal grazing \\
+\hline
+Agro-pastoral & Indigenous breeds of cattle, goats/sheep & Natural pasture, minimal external inputs & Subsistence milk/meat, limited sales & Grassland, communal grazing, crop farming (<10\%) \\
+\hline
+Mixed-small scale & 1-20 cattle, 20-50 goats/sheep, indigenous breeds, crossbreeds & Natural pasture, crop residues, farm size (<2.5 ha) & Milk/meat (Household consumption), draft power & Crop farming, grassland \\
+\hline
+Mixed-medium scale & 1-20 cattle, 20-50 goats/sheep, indigenous breeds, crossbreeds & Natural pasture, crop residues, farm size (>2.5 ha) & Commercial milk/meat production & Crop farming, grassland \\
+\hline
+Urban and peri-urban & 1-5 cattle, 5-10 goats/sheep, crossbreeds, exotic breeds & Purchased feed, veterinary services & Commercial milk/meat production & Intensive, urban areas, peri-urban areas \\
+\hline
+Large-scale commercial & 20+ cattle, 50+ goats/sheep, exotic breeds for milk, indigenous breeds for beef & Natural pasture, purchased feed, veterinary services, technology & Commercial milk/meat production, export & Intensive, ranching, feedlots \\
+\hline
+\end{longtable}
+\end{landscape}
+\setlength{\LTleft}{0pt} <!-- reset to default -->
+
+### Livestock Population and Producer Data Processing
+
+- `04bPrepareLivestockPopulation.R` - Allocating livestock population using Gridded Livestock of the World (GLW) and official country data.
+
+- `05aProcessLivestockProducers.R` - Allocating livestock producers using official country data. We used official livestock farming households data. For Nigeria, we applied 48% conversion from agricultural households to livestock producers. We then used spatial overlay with farming systems to distribute producers across systems.
+
+### System-Level Analysis
+
+- `06aExtractLivestockBySystem.R` - Extracting livestock population by farming system
+- `06bExtractLivestockProducersBySystem.R` - Extracting livestock producers by farming system
+
+### Visualization
+
+- `07aPlotsBySystem.R` - Plotting livestock population and livestock producer population by system
+
+## Results
+
+Nigeria has the largest livestock population with 246.5 million animals (58.5 million cattle, 124.1 million goats, 64.0 million sheep), followed by Kenya with 80.1 million animals (21.9 million cattle, 35.0 million goats, 23.2 million sheep), and Tanzania with 67.0 million animals (33.8 million cattle, 24.5 million goats, 8.5 million sheep). Livestock producer population show Nigeria leads with 19.3 million producers, followed by Tanzania with 5.1 million producers and then Kenya with 4.6 million producers. Livestock producer population vary between farming systems within the countries.
+
+### Livestock population distribution
+
+Livestock population distribution reveals distinct patterns across the three countries. 
+
+\newpage
+
+\setlength{\LTleft}{-1cm}
+\begin{landscape}
+\caption{Livestock population by farming system and country}
+\label{tbl-livestock-population}
+\small
+\begin{longtable}{|p{2.5cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|}
+\hline
+\multirow{2}{*}{\textbf{System}} & \multicolumn{3}{c|}{\textbf{Nigeria}} & \multicolumn{3}{c|}{\textbf{Kenya}} & \multicolumn{3}{c|}{\textbf{Tanzania}} \\
+\cline{2-10}
+& Cattle & Goats & Sheep & Cattle & Goats & Sheep & Cattle & Goats & Sheep \\
+\hline
+Pastoral & 1,913,074 & 2,410,339 & 1,082,141 & 9,034,900 & 22,761,528 & 15,775,532 & 5,032,500 & 3,222,484 & 1,665,430 \\
+\hline
+Agro-pastoral & 40,899,402 & 74,186,467 & 49,140,139 & 3,555,428 & 6,885,256 & 1,942,396 & 16,683,196 & 11,405,792 & 3,999,783 \\
+\hline
+Mixed-small scale & 14,200,963 & 45,716,056 & 13,032,584 & 8,652,192 & 5,104,051 & 5,303,092 & 11,515,557 & 8,834,424 & 2,621,057 \\
+\hline
+Mixed-medium scale & 548,686 & 1,059,342 & 424,426 & 323,671 & 174,134 & 148,975 & 141,218 & 354,502 & 42,939 \\
+\hline
+Urban and periurban & 342,974 & 697,796 & 290,711 & 95,009 & 65,031 & 40,004 & 79,628 & 712,797 & 160,792 \\
+\hline
+Large-scale commercial & 584,900 & - & - & 218,800 & - & - & 337,900 & - & - \\
+\hline
+Total & 58,494,030 & 124,072,344 & 63,965,343 & 21,882,008 & 34,989,347 & 23,208,541 & 33,785,422 & 24,534,550 & 8,492,915 \\
+\hline
+\end{longtable}
+\end{landscape}
+\setlength{\LTleft}{0pt} <!-- reset to default -->
+
+Nigeria shows the most balanced distribution with mixed-small scale systems dominating (31.5%), followed by agro-pastoral (28.1%) and pastoral (25.3%) systems. Kenya exhibits the highest concentration in mixed-small scale systems (38.9%), reflecting intensive smallholder farming, while Tanzania shows the strongest pastoral orientation (31.2%), consistent with its extensive rangelands. Urban and periurban systems represent the smallest proportion across all countries (2-4%), indicating limited urban livestock keeping.
+
+![Livestock distribution by system and country](Outputs/livestock_percentage_by_system.png)
+
+### Livestock producers population distribution
+
+Nigeria has the largest number of livestock producers (19.3 million) with the majority in mixed-small scale (9.3 million) and agro-pastoral (8.8 million) systems. Kenya has 4.6 million producers concentrated in mixed-small scale (2.5 million) and pastoral (1.0 million) systems. Tanzania has 5.1 million producers with strong representation in agro-pastoral (2.0 million) and pastoral (1.8 million) systems. 
+
+\caption{Livestock producers by farming system and country}
+\label{tbl-livestock-producers}
+\small
+\begin{tabular}{|p{5cm}|p{2cm}|p{2cm}|p{2cm}|}
+\hline
+\textbf{System} & \textbf{Nigeria} & \textbf{Kenya} & \textbf{Tanzania} \\
+\hline
+Pastoral & 681,962 & 1,007,071 & 1,762,489 \\
+\hline
+Agro-pastoral & 8,814,185 & 997,407 & 2,018,465 \\
+\hline
+Mixed-small scale & 9,284,143 & 2,462,812 & 1,315,576 \\
+\hline
+Mixed-medium scale & 235,967 & 88,917 & 18,899 \\
+\hline
+Urban and periurban & 287,921 & 53,879 & 28,122 \\
+\hline
+Large-scale commercial & 1,931 & 461 & 514 \\
+\hline
+Total & 19,306,109 & 4,610,547 & 5,144,065 \\
+\hline
+\end{tabular}
+
+The medium-scale mixed systems have fewer producers but larger average operations, while urban systems have the smallest producer populations across all countries.
+
+![Livestock producers by system and country](Outputs/livestock_producers_by_system.png)
+
+\newpage
+
+### Key outputs
+
+**Rasters:**
+
+- `farmsys_{country}.tif` - Farming systems (1-5)
+- `{species}_{country}_calibrated2025.tif` - Livestock population
+
+**Tables:**
+
+- `Livestock_population_by_system.csv` - Livestock by system
+- `Livestock_producers_by_system.csv` - Producers by system
+
+\newpage
